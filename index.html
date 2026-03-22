@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Un viaje para ti</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #000;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      overflow: hidden; 
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* TEXTO MÁGICO FLOTANTE (Mejorado para que fluya suave) */
+    #texto-viaje {
+      position: fixed;
+      top: 45%;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      color: #fce883;
+      font-size: clamp(1.5rem, 4vw, 2.8rem);
+      font-style: italic;
+      text-shadow: 0 0 15px rgba(255, 215, 0, 0.6), 0 0 25px rgba(255, 255, 255, 0.5);
+      z-index: 100;
+      pointer-events: none;
+      
+      /* Animación ultra suave: aparece desde un poco abajo y sube lentamente */
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.5s ease-in-out, transform 3.5s ease-out;
+    }
+
+    /* Clase que se activa por JS */
+    #texto-viaje.mostrar {
+      opacity: 1;
+      transform: translateY(-20px); /* Sube lentamente mientras está visible */
+    }
+
+    /* EL MUNDO ENTERO (5 PISOS) */
+    #mundo {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 500vh; 
+      background: linear-gradient(to bottom, 
+        #02010a 0%,    
+        #110a26 20%,   
+        #0f2338 40%,   
+        #0d3629 70%,   
+        #071c14 100%   
+      );
+      transition: transform 12s cubic-bezier(0.45, 0.05, 0.25, 1);
+      z-index: 10;
+    }
+
+    /* --- PISO 1: EL CIELO --- */
+    #cielo {
+      position: absolute;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas.stars {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .contenido-cielo {
+      z-index: 5;
+      text-align: center;
+    }
+
+    h1 {
+      color: #ffd700;
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+      margin-bottom: 30px;
+      letter-spacing: 2px;
+    }
+
+    .btn-magico {
+      padding: 15px 40px;
+      background: rgba(20, 15, 0, 0.6);
+      color: #ffd700;
+      border: 2px solid #ffd700;
+      border-radius: 30px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+    }
+
+    .btn-magico:hover {
+      background: #ffd700;
+      color: #000;
+      box-shadow: 0 0 40px rgba(255, 215, 0, 0.9);
+      transform: scale(1.1);
+    }
+
+    /* --- PISO FINAL: LA TIERRA --- */
+    #tierra {
+      position: absolute;
+      top: 400vh; 
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    .resplandor-horizonte {
+      position: absolute;
+      bottom: 10vh;
+      width: 100%;
+      height: 40vh;
+      background: radial-gradient(ellipse at bottom center, rgba(35, 94, 55, 0.6) 0%, rgba(0,0,0,0) 70%);
+      z-index: 0;
+    }
+
+    .suelo {
+      position: absolute;
+      bottom: -10vh;
+      width: 150%;
+      height: 40vh;
+      background: radial-gradient(ellipse at top center, #1b421a 0%, #0c240d 50%, #030803 100%);
+      border-radius: 50% 50% 0 0;
+      left: -25%;
+      box-shadow: 0 -10px 40px rgba(27, 66, 26, 0.8), inset 0 20px 50px rgba(0,0,0,0.8);
+      z-index: 1;
+    }
+
+    .luciernaga {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #adff2f;
+      border-radius: 50%;
+      filter: blur(2px);
+      box-shadow: 0 0 10px #adff2f, 0 0 20px #adff2f;
+      animation: flotar 4s infinite alternate ease-in-out;
+      z-index: 5;
+    }
+    .l1 { bottom: 20vh; left: 20vw; animation-duration: 5s; }
+    .l2 { bottom: 30vh; left: 80vw; animation-duration: 4s; animation-delay: 1s; }
+    .l3 { bottom: 40vh; left: 50vw; animation-duration: 6s; animation-delay: 2s; }
+    .l4 { bottom: 25vh; left: 35vw; animation-duration: 3.5s; animation-delay: 0.5s; }
+    
+    @keyframes flotar {
+      0% { transform: translate(0, 0) scale(0.8); opacity: 0.4; }
+      100% { transform: translate(20px, -30px) scale(1.2); opacity: 1; }
+    }
+
+    /* TEXTO FINAL Y CONTADOR */
+    .info-container {
+      position: absolute;
+      top: 5vh; 
+      width: 100%;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: opacity 2s ease, transform 2s ease;
+      z-index: 50; 
+      padding: 15px;
+    }
+    .info-container.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .mensaje-romantico {
+      color: #fce883;
+      font-size: clamp(1.1rem, 2vw, 1.4rem);
+      line-height: 1.6;
+      max-width: 650px;
+      margin: 0 auto 15px;
+      text-shadow: 0 0 15px rgba(255, 232, 131, 0.8), 0 0 25px #000;
+      font-weight: 500;
+    }
+    .counter-label { color: #b3915f; font-size: 0.95rem; letter-spacing: 1px; }
+    .counter {
+      margin-top: 5px;
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      font-weight: 800;
+      color: #ffaa00;
+      text-shadow: 0 0 15px rgba(255, 170, 0, 0.8), 0 0 10px #000;
+    }
+
+    /* CONTENEDOR DEL RAMO */
+    .svg-container {
+      width: 100%;
+      height: 75vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      z-index: 10;
+    }
+
+    svg.bouquet-svg {
+      width: 100%;
+      max-width: 800px;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* ANIMACIONES DEL RAMO */
+    .stem {
+      fill: none;
+      stroke: #408530;
+      stroke-width: 7;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px rgba(76, 175, 80, 0.6));
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      transition: stroke-dashoffset 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .ramo-creciendo .stem { stroke-dashoffset: 0; }
+
+    .stem-1 { transition-delay: 0.1s; } .stem-2 { transition-delay: 0.3s; }
+    .stem-3 { transition-delay: 0.4s; } .stem-4 { transition-delay: 0.6s; }
+    .stem-5 { transition-delay: 0.7s; } .stem-6 { transition-delay: 0.9s; }
+    .stem-7 { transition-delay: 1.0s; } .stem-8 { transition-delay: 1.2s; }
+    .stem-9 { transition-delay: 1.3s; } .stem-10 { transition-delay: 1.5s; }
+    .stem-11 { transition-delay: 1.6s; } .stem-12 { transition-delay: 1.8s; }
+    .stem-13 { transition-delay: 1.9s; }
+
+    .leaf-anim { transform: scale(0); transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .ramo-creciendo .leaf-anim { transform: scale(1); }
+    .leaf-1 { transition-delay: 1.5s; } .leaf-2 { transition-delay: 1.7s; }
+    .leaf-3 { transition-delay: 1.9s; } .leaf-4 { transition-delay: 2.1s; }
+    .leaf-5 { transition-delay: 2.3s; } .leaf-6 { transition-delay: 2.5s; }
+    .leaf-7 { transition-delay: 2.7s; } .leaf-8 { transition-delay: 2.9s; }
+
+    .flower-anim { transform: scale(0) rotate(-45deg); transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .ramo-creciendo .flower-anim { transform: scale(1) rotate(0deg); }
+    .flower-1 { transition-delay: 2.2s; } .flower-2 { transition-delay: 2.3s; }
+    .flower-3 { transition-delay: 2.4s; } .flower-4 { transition-delay: 2.6s; }
+    .flower-5 { transition-delay: 2.7s; } .flower-6 { transition-delay: 2.9s; }
+    .flower-7 { transition-delay: 3.0s; } .flower-8 { transition-delay: 3.2s; }
+    .flower-9 { transition-delay: 3.3s; } .flower-10 { transition-delay: 3.5s; }
+    .flower-11 { transition-delay: 3.6s; } .flower-12 { transition-delay: 3.8s; }
+    .flower-13 { transition-delay: 4.0s; }
+
+    .ribbon-anim { transform: scale(0); transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1) 4.5s; }
+    .ramo-creciendo .ribbon-anim { transform: scale(1); }
+  </style>
+</head>
+<body>
+
+  <div id="texto-viaje"></div>
+
+  <div id="mundo">
+    
+    <div id="cielo">
+      <canvas class="stars" id="starsCanvas"></canvas>
+      <div class="contenido-cielo">
+        <h1>Para ti 💛</h1>
+        <button class="btn-magico" id="btn-magia">Ven conmigo ✨</button>
+      </div>
+    </div>
+
+    <div id="tierra">
+      
+      <div class="resplandor-horizonte"></div>
+      <div class="suelo"></div>
+      
+      <div class="luciernaga l1"></div>
+      <div class="luciernaga l2"></div>
+      <div class="luciernaga l3"></div>
+      <div class="luciernaga l4"></div>
+      
+      <div class="info-container" id="info-container">
+        <div class="mensaje-romantico">
+          "Porque alguien que me hace tan feliz merece que el mundo entero florezca a su paso. Gracias por iluminar mi vida."
+        </div>
+        <div class="counter-label">Toda esta magia comenzó hace...</div>
+        <div class="counter" id="counter">0 días 00 hr 00 min 00 seg</div>
+      </div>
+
+      <div class="svg-container">
+        <svg class="bouquet-svg" id="bouquet" viewBox="0 0 800 800" preserveAspectRatio="xMidYMax meet">
+          <defs>
+            <linearGradient id="petalColor" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff8b0"/>
+              <stop offset="40%" stop-color="#ffcc00"/>
+              <stop offset="100%" stop-color="#e69500"/>
+            </linearGradient>
+
+            <radialGradient id="centerColor" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#7a4b20"/>
+              <stop offset="80%" stop-color="#3d1d04"/>
+              <stop offset="100%" stop-color="#1c0b00"/>
+            </radialGradient>
+
+            <g id="blooming-flower">
+              <g filter="drop-shadow(0 0 5px rgba(255,215,0,0.5))">
+                <g fill="url(#petalColor)">
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(0) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(45) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(90) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(135) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(180) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(225) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(270) translate(0,-15) scale(1.5)" />
+                  <path d="M0,0 C-15,-30 15,-30 0,0" transform="rotate(315) translate(0,-15) scale(1.5)" />
+                  
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(22.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(67.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(112.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(157.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(202.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(247.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(292.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                  <path d="M0,0 C-10,-25 10,-25 0,0" transform="rotate(337.5) translate(0,-12) scale(1.4)" fill="#ffdd33"/>
+                </g>
+                <circle cx="0" cy="0" r="16" fill="url(#centerColor)"/>
+                <circle cx="0" cy="0" r="10" fill="#291100" opacity="0.6"/>
+              </g>
+            </g>
+          </defs>
+
+          <g id="stems">
+            <path d="M400,750 Q150,650 80,500" class="stem stem-1" /> 
+            <path d="M400,750 Q650,650 720,500" class="stem stem-2" /> 
+            <path d="M400,750 Q200,600 150,400" class="stem stem-3" />
+            <path d="M400,750 Q600,600 650,400" class="stem stem-4" />
+            <path d="M400,750 Q250,550 220,470" class="stem stem-5" /> 
+            <path d="M400,750 Q550,550 580,470" class="stem stem-6" /> 
+            <path d="M400,750 Q320,550 250,310" class="stem stem-7" />
+            <path d="M400,750 Q480,550 550,310" class="stem stem-8" />
+            <path d="M400,750 Q350,450 300,370" class="stem stem-9" /> 
+            <path d="M400,750 Q450,450 500,370" class="stem stem-10" /> 
+            <path d="M400,750 Q380,500 330,250" class="stem stem-11" />
+            <path d="M400,750 Q420,500 470,250" class="stem stem-12" />
+            <path d="M400,750 Q400,450 400,210" class="stem stem-13" /> 
+          </g>
+
+          <g id="leaves">
+            <g transform="translate(360, 650)"><g class="leaf-anim leaf-1"><path d="M0,0 Q-40,-30 -60,10 Q-20,20 0,0" fill="#2e5c1e" /></g></g>
+            <g transform="translate(440, 660)"><g class="leaf-anim leaf-2"><path d="M0,0 Q40,-30 60,10 Q20,20 0,0" fill="#2e5c1e" /></g></g>
+            <g transform="translate(310, 550)"><g class="leaf-anim leaf-3"><path d="M0,0 Q-30,-20 -50,5 Q-10,15 0,0" fill="#2e5c1e" /></g></g>
+            <g transform="translate(490, 520)"><g class="leaf-anim leaf-4"><path d="M0,0 Q30,-20 50,5 Q10,15 0,0" fill="#2e5c1e" /></g></g>
+            <g transform="translate(250, 620)"><g class="leaf-anim leaf-5"><path d="M0,0 Q-40,-30 -60,10 Q-20,20 0,0" fill="#224a14" /></g></g>
+            <g transform="translate(550, 630)"><g class="leaf-anim leaf-6"><path d="M0,0 Q40,-30 60,10 Q20,20 0,0" fill="#224a14" /></g></g>
+            <g transform="translate(380, 420)"><g class="leaf-anim leaf-7"><path d="M0,0 Q-25,-15 -40,5 Q-10,10 0,0" fill="#3a7526" /></g></g>
+            <g transform="translate(420, 440)"><g class="leaf-anim leaf-8"><path d="M0,0 Q25,-15 40,5 Q10,10 0,0" fill="#3a7526" /></g></g>
+          </g>
+
+          <g id="flowers">
+            <g transform="translate(80, 500) scale(0.6)"><g class="flower-anim flower-1"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(720, 500) scale(0.6)"><g class="flower-anim flower-2"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(150, 400) scale(0.75)"><g class="flower-anim flower-3"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(650, 400) scale(0.75)"><g class="flower-anim flower-4"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(220, 470) scale(0.8)"><g class="flower-anim flower-5"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(580, 470) scale(0.8)"><g class="flower-anim flower-6"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(300, 370) scale(0.85)"><g class="flower-anim flower-7"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(500, 370) scale(0.85)"><g class="flower-anim flower-8"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(250, 310) scale(0.9)"><g class="flower-anim flower-9"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(550, 310) scale(0.9)"><g class="flower-anim flower-10"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(330, 250) scale(1)"><g class="flower-anim flower-11"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(470, 250) scale(1)"><g class="flower-anim flower-12"><use href="#blooming-flower" /></g></g>
+            <g transform="translate(400, 210) scale(1.2)"><g class="flower-anim flower-13"><use href="#blooming-flower" /></g></g>
+          </g>
+
+          <g transform="translate(400, 710)">
+            <g class="ribbon-anim">
+              <path d="M0,0 Q-30,40 -50,70" fill="none" stroke="#ffd700" stroke-width="12" stroke-linecap="round"/>
+              <path d="M0,0 Q30,50 50,80" fill="none" stroke="#ffd700" stroke-width="12" stroke-linecap="round"/>
+              <path d="M0,0 C-50,-30 -70,20 0,0" fill="#ffd700" />
+              <path d="M0,0 C50,-30 70,20 0,0" fill="#ffd700" />
+              <circle cx="0" cy="0" r="12" fill="#ffea00" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const startDate = new Date("2024-04-19T00:00:00");
+    const counterEl = document.getElementById("counter");
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function updateCounter() {
+      const now = new Date();
+      let diff = Math.max(0, now - startDate);
+      const days = Math.floor(diff / 86400000); diff %= 86400000;
+      const hours = Math.floor(diff / 3600000); diff %= 3600000;
+      const minutes = Math.floor(diff / 60000); diff %= 60000;
+      const seconds = Math.floor(diff / 1000);
+      counterEl.textContent = `${days} días ${pad(hours)} hrs ${pad(minutes)} min ${pad(seconds)} seg`;
+    }
+    setInterval(updateCounter, 1000); updateCounter();
+
+    const canvas = document.getElementById('starsCanvas');
+    const ctx = canvas.getContext('2d');
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    const stars = [];
+    for (let i = 0; i < 200; i++) {
+      stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, radius: Math.random() * 1.5, alpha: Math.random() });
+    }
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff';
+      stars.forEach(star => {
+        ctx.globalAlpha = star.alpha;
+        ctx.beginPath(); ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2); ctx.fill();
+        star.alpha += (Math.random() - 0.5) * 0.05;
+        if (star.alpha < 0.1) star.alpha = 0.1;
+        if (star.alpha > 1) star.alpha = 1;
+      });
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+
+    const btnMagia = document.getElementById("btn-magia");
+    const mundo = document.getElementById("mundo");
+    const bouquet = document.getElementById("bouquet");
+    const infoContainer = document.getElementById("info-container");
+    const textoViaje = document.getElementById("texto-viaje");
+
+    // FRASES NUEVAS CON MÁS SENTIMIENTO
+    const frases = [
+      "A veces me pregunto qué hice para tener tanta suerte...",
+      "De coincidir contigo en este universo tan inmenso...",
+      "Desde que llegaste, incluso mis días más grises...",
+      "...se llenaron por completo de luz y color."
+    ];
+
+    btnMagia.addEventListener("click", () => {
+      btnMagia.style.pointerEvents = "none";
+      btnMagia.style.opacity = "0";
+
+      const alturaPantalla = window.innerHeight;
+      mundo.style.transform = `translateY(-${alturaPantalla * 4}px)`;
+      
+      // Control de tiempo más espaciado y suave
+      frases.forEach((frase, index) => {
+        setTimeout(() => {
+          textoViaje.textContent = frase;
+          textoViaje.classList.add("mostrar");
+          
+          // Se queda visible más tiempo (2.5s) y luego se desvanece suave
+          setTimeout(() => {
+            textoViaje.classList.remove("mostrar");
+          }, 2500);
+
+        }, 800 + (index * 2800)); // Aparecen en los segundos 0.8, 3.6, 6.4 y 9.2 (Terminan antes de aterrizar)
+      });
+
+      // Cuando aterriza (12s), las flores crecen orgánicamente
+      setTimeout(() => {
+        bouquet.classList.add("ramo-creciendo");
+      }, 12000);
+
+      // El texto final aparece de forma natural luego de que las flores florecen (17.5s)
+      setTimeout(() => {
+        infoContainer.classList.add("visible");
+      }, 17500); 
+    });
+  </script>
+</body>
+</html>
